@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Reuniões</title>
+<style>
+:root{
+  --bg:#f2f2f7;--card:#fff;--card2:#f9f9fb;
+  --text:#1c1c1e;--text2:rgba(60,60,67,.75);--text3:rgba(60,60,67,.5);
+  --sep:rgba(60,60,67,.12);
+  --accent:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--purple:#af52de;
+  --r:16px;--r-sm:12px;
+  --font:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#000;--card:#1c1c1e;--card2:#2c2c2e;
+  --text:#fff;--text2:rgba(235,235,245,.6);--text3:rgba(235,235,245,.3);
+  --sep:rgba(84,84,88,.6);
+}}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#111;font-family:var(--font)}
+body{display:flex;align-items:center;justify-content:center}
+
+.phone{width:390px;height:844px;background:var(--bg);border-radius:50px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 40px 100px rgba(0,0,0,.55)}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:126px;height:34px;background:#000;border-radius:0 0 20px 20px;z-index:50}
+
+/* statusbar */
+.sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 8px;flex-shrink:0}
+.sb .time{font-size:15px;font-weight:600;letter-spacing:-.3px;color:var(--text)}
+.sb .icons{display:flex;gap:6px;align-items:center}
+
+/* pages */
+.pages{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;transition:opacity .2s,transform .2s;opacity:0;pointer-events:none;transform:translateX(30px)}
+.page.active{opacity:1;pointer-events:all;transform:translateX(0)}
+
+/* --- PAGE: REUNIÕES --- */
+.p-header{padding:4px 20px 0;flex-shrink:0}
+.p-header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.p-header h1{font-size:34px;font-weight:700;letter-spacing:-.8px;color:var(--text)}
+.hbtn{width:36px;height:36px;border-radius:50%;background:var(--card);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.1);transition:transform .12s}
+.hbtn:active{transform:scale(.9)}
+
+/* date strip */
+.dstrip{display:flex;gap:6px;padding:8px 20px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.dstrip::-webkit-scrollbar{display:none}
+.dpill{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 11px;border-radius:14px;cursor:pointer;transition:background .15s;min-width:46px}
+.dpill .wd{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.3px}
+.dpill .dd{font-size:17px;font-weight:500;color:var(--text2)}
+.dpill.active{background:var(--accent)}
+.dpill.active .wd,.dpill.active .dd{color:#fff}
+.dpill.today:not(.active) .dd{color:var(--accent)}
+
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none;padding:8px 16px 110px}
+.scroll::-webkit-scrollbar{display:none}
+.sec-lbl{font-size:13px;font-weight:600;color:var(--text3);letter-spacing:.4px;text-transform:uppercase;padding:0 4px 8px}
+
+/* meeting card */
+.mc{background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:8px;display:flex;gap:12px;cursor:pointer;transition:transform .12s;position:relative;overflow:hidden}
+.mc:active{transform:scale(.98)}
+.mc .bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+.mc .tc{display:flex;flex-direction:column;align-items:flex-end;min-width:54px;flex-shrink:0;padding-top:1px}
+.mc .ts{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.2px}
+.mc .te{font-size:12px;color:var(--text3);margin-top:2px}
+.mc .inf{flex:1;min-width:0}
+.mc .ttl{font-size:15px;font-weight:600;color:var(--text);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .met{font-size:12px;color:var(--text2);margin-top:3px}
+.mc .nt{font-size:13px;color:var(--text2);margin-top:5px;line-height:1.4}
+.tag{display:inline-flex;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;margin-top:6px;letter-spacing:.2px}
+
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;gap:8px}
+.empty svg{opacity:.25;margin-bottom:4px}
+.empty p{font-size:15px;color:var(--text3);text-align:center}
+
+/* FAB */
+.fab{position:absolute;bottom:94px;right:20px;width:52px;height:52px;background:var(--accent);border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,122,255,.45);transition:transform .12s;z-index:5}
+.fab:active{transform:scale(.93)}
+
+/* --- PAGE: CALENDÁRIO --- */
+.cal-header{padding:4px 20px 12px;flex-shrink:0}
+.cal-header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:0}
+.cal-header h1{font-size:34px;font-weight:700;letter-spacing:-.8px;color:var(--text)}
+.cal-nav{display:flex;gap:4px}
+.cal-navbtn{background:var(--card);border:none;width:32px;height:32px;border-radius:50%;cursor:pointer;color:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.1);transition:transform .12s}
+.cal-navbtn:active{transform:scale(.9)}
+
+.cal-grid{padding:0 16px;flex-shrink:0}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
+.cal-dow span{text-align:center;font-size:11px;font-weight:600;color:var(--text3);padding:4px 0;text-transform:uppercase;letter-spacing:.3px}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;border-radius:10px;cursor:pointer;position:relative;transition:background .12s}
+.cal-day:active{background:var(--sep)}
+.cal-day .dn{font-size:14px;font-weight:400;color:var(--text2)}
+.cal-day.today .dn{color:var(--accent);font-weight:700}
+.cal-day.selected{background:var(--accent)}
+.cal-day.selected .dn{color:#fff;font-weight:700}
+.cal-day.other .dn{color:var(--text3)}
+.cal-dots{display:flex;gap:2px;margin-top:2px;justify-content:center;flex-wrap:wrap;max-width:28px}
+.cal-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.cal-day.selected .cal-dot{background:rgba(255,255,255,.7)!important}
+
+.cal-scroll{flex:1;overflow-y:auto;scrollbar-width:none;padding:12px 16px 110px}
+.cal-scroll::-webkit-scrollbar{display:none}
+.cal-day-title{font-size:17px;font-weight:600;color:var(--text);margin-bottom:10px;letter-spacing:-.3px}
+
+/* tabbar */
+.tabbar{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:rgba(255,255,255,.9);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-radius:26px;padding:8px 16px;box-shadow:0 4px 20px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.06);z-index:10}
+@media(prefers-color-scheme:dark){.tabbar{background:rgba(44,44,46,.9)}}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 20px;border-radius:20px;border:none;background:none;cursor:pointer;transition:background .15s;color:var(--text3)}
+.tab.active{background:var(--accent);color:#fff}
+.tab svg{width:22px;height:22px;stroke-width:1.8;fill:none;stroke:currentColor}
+.tab span{font-size:10px;font-weight:600;letter-spacing:.2px}
+
+/* overlays */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;flex-direction:column;justify-content:flex-end;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.open{opacity:1;pointer-events:all}
+.sheet{background:var(--card2);border-radius:24px 24px 0 0;padding:12px 16px 36px;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.overlay.open .sheet{transform:translateY(0)}
+.tall-sheet{background:var(--card2);border-radius:24px 24px 0 0;padding:12px 16px 40px;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:88%;overflow-y:auto}
+.overlay.open .tall-sheet{transform:translateY(0)}
+.s-handle{width:36px;height:5px;background:var(--sep);border-radius:3px;margin:0 auto 16px}
+.s-title{font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px;letter-spacing:-.3px}
+.s-sub{font-size:13px;color:var(--text3);margin-bottom:16px}
+
+/* form */
+.f-lbl{font-size:13px;font-weight:500;color:var(--text3);margin-bottom:5px;display:block}
+.f-inp{width:100%;padding:12px 14px;background:var(--card);border:none;border-radius:12px;font-size:15px;color:var(--text);font-family:var(--font);outline:none;margin-bottom:12px}
+.f-inp:focus{box-shadow:0 0 0 2px var(--accent)}
+.f-row{display:flex;gap:10px}
+.f-row>div{flex:1}
+.cpicker{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.cdot{width:28px;height:28px;border-radius:50%;cursor:pointer;transition:transform .12s;border:2px solid transparent}
+.cdot.sel{border-color:var(--text);transform:scale(1.15)}
+
+/* recurrence pills */
+.rec-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.rec-pill{padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;border:1.5px solid var(--sep);background:var(--card);color:var(--text2);cursor:pointer;transition:all .12s;font-family:var(--font)}
+.rec-pill.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.save-btn{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer;font-family:var(--font);margin-top:4px;transition:opacity .12s}
+.save-btn:active{opacity:.8}
+.cancel-btn{width:100%;padding:14px;background:none;color:var(--accent);border:none;font-size:16px;font-weight:600;cursor:pointer;font-family:var(--font);margin-top:6px}
+
+/* detail */
+.d-title{font-size:22px;font-weight:700;letter-spacing:-.4px;color:var(--text);margin-bottom:6px}
+.d-row{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);margin-bottom:8px}
+.d-row svg{flex-shrink:0;opacity:.6}
+.d-sec{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px}
+.d-note{font-size:15px;color:var(--text);line-height:1.6;background:var(--card2);padding:12px;border-radius:10px}
+.d-actions{display:flex;gap:8px;margin-top:18px}
+.d-btn{flex:1;padding:12px;border:none;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);transition:opacity .1s}
+.d-btn:active{opacity:.7}
+.recur-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;margin-bottom:12px}
+
+/* toast */
+.toast{position:absolute;top:58px;left:50%;transform:translateX(-50%) translateY(-70px);background:rgba(50,50,52,.95);backdrop-filter:blur(12px);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;font-weight:500;white-space:nowrap;z-index:100;transition:transform .28s cubic-bezier(.32,.72,0,1),opacity .28s;opacity:0}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"></div>
+
+  <!-- Status bar -->
+  <div class="sb">
+    <div class="time" id="clock">9:41</div>
+    <div class="icons">
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="var(--text)"><rect x="0" y="3" width="3" height="9" rx="1" opacity=".3"/><rect x="4.5" y="2" width="3" height="10" rx="1" opacity=".5"/><rect x="9" y="0" width="3" height="12" rx="1" opacity=".8"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="var(--text)"><path d="M8 2.4C10.7 2.4 13.1 3.6 14.7 5.5L16 4.1C14 1.6 11.2 0 8 0S2 1.6 0 4.1L1.3 5.5C2.9 3.6 5.3 2.4 8 2.4Z" opacity=".3"/><path d="M8 5.5C9.9 5.5 11.6 6.3 12.8 7.6L14.1 6.2C12.5 4.5 10.4 3.5 8 3.5S3.5 4.5 1.9 6.2L3.2 7.6C4.4 6.3 6.1 5.5 8 5.5Z" opacity=".6"/><path d="M8 8.6C9.1 8.6 10.1 9 10.9 9.8L8 13 5.1 9.8C5.9 9 6.9 8.6 8 8.6Z"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0" y="0" width="22" height="12" rx="3.5" fill="none" stroke="var(--text)" stroke-width="1" opacity=".35"/><rect x="1" y="1" width="18" height="10" rx="2.5" fill="var(--text)"/><rect x="23" y="3.5" width="2" height="5" rx="1" fill="var(--text)" opacity=".4"/></svg>
+    </div>
+  </div>
+
+  <!-- Pages -->
+  <div class="pages">
+
+    <!-- PAGE 0: REUNIÕES -->
+    <div class="page active" id="page-0">
+      <div class="p-header">
+        <div class="p-header-row">
+          <h1 id="list-title">Reuniões</h1>
+          <button class="hbtn" onclick="openExportSheet()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="dstrip" id="dstrip"></div>
+      <div class="scroll" id="list-scroll">
+        <div class="sec-lbl" id="list-lbl"></div>
+        <div id="list-meetings"></div>
+      </div>
+      <button class="fab" onclick="openForm(null)">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+
+    <!-- PAGE 1: CALENDÁRIO -->
+    <div class="page" id="page-1">
+      <div class="cal-header">
+        <div class="cal-header-row">
+          <h1 id="cal-month-title">Maio</h1>
+          <div class="cal-nav">
+            <button class="cal-navbtn" onclick="changeMonth(-1)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="cal-navbtn" onclick="changeMonth(1)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="cal-grid">
+        <div class="cal-dow">
+          <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+        </div>
+        <div class="cal-days" id="cal-days"></div>
+      </div>
+      <div class="cal-scroll" id="cal-scroll">
+        <div class="cal-day-title" id="cal-day-title"></div>
+        <div id="cal-meetings"></div>
+      </div>
+      <button class="fab" onclick="openForm(null)">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Tab bar -->
+  <div class="tabbar">
+    <button class="tab active" id="tab-0" onclick="switchTab(0)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Reuniões</span>
+    </button>
+    <button class="tab" id="tab-1" onclick="switchTab(1)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/></svg>
+      <span>Calendário</span>
+    </button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- FORM OVERLAY -->
+  <div class="overlay" id="form-ov" onclick="ovClick(event,'form-ov')">
+    <div class="tall-sheet">
+      <div class="s-handle"></div>
+      <div class="s-title" id="form-title-lbl">Nova Reunião</div>
+      <div class="s-sub">Preencha os dados abaixo</div>
+
+      <label class="f-lbl">Título</label>
+      <input class="f-inp" id="f-title" placeholder="Ex: Daily standup">
+
+      <label class="f-lbl">Equipe / Contexto</label>
+      <input class="f-inp" id="f-team" placeholder="Ex: Time de produto">
+
+      <div class="f-row">
+        <div><label class="f-lbl">Início</label><input class="f-inp" id="f-start" placeholder="09:00"></div>
+        <div><label class="f-lbl">Fim</label><input class="f-inp" id="f-end" placeholder="09:30"></div>
+      </div>
+
+      <label class="f-lbl">Recorrência</label>
+      <div class="rec-pills" id="rec-pills">
+        <button class="rec-pill sel" data-val="none" onclick="pickRec(this)">Uma vez</button>
+        <button class="rec-pill" data-val="daily" onclick="pickRec(this)">Diária</button>
+        <button class="rec-pill" data-val="weekly" onclick="pickRec(this)">Semanal</button>
+        <button class="rec-pill" data-val="monthly" onclick="pickRec(this)">Mensal</button>
+      </div>
+
+      <label class="f-lbl">Notas</label>
+      <textarea class="f-inp" id="f-note" rows="3" placeholder="Pauta, links, lembretes..." style="resize:none;line-height:1.5"></textarea>
+
+      <label class="f-lbl">Cor</label>
+      <div class="cpicker" id="cpicker">
+        <div class="cdot sel" data-c="#007aff" style="background:#007aff" onclick="pickColor(this)"></div>
+        <div class="cdot" data-c="#34c759" style="background:#34c759" onclick="pickColor(this)"></div>
+        <div class="cdot" data-c="#ff9500" style="background:#ff9500" onclick="pickColor(this)"></div>
+        <div class="cdot" data-c="#ff3b30" style="background:#ff3b30" onclick="pickColor(this)"></div>
+        <div class="cdot" data-c="#af52de" style="background:#af52de" onclick="pickColor(this)"></div>
+        <div class="cdot" data-c="#ff2d55" style="background:#ff2d55" onclick="pickColor(this)"></div>
+        <div class="cdot" data-c="#5ac8fa" style="background:#5ac8fa" onclick="pickColor(this)"></div>
+        <div class="cdot" data-c="#ffcc00" style="background:#ffcc00" onclick="pickColor(this)"></div>
+      </div>
+
+      <button class="save-btn" onclick="saveMeeting()">Salvar reunião</button>
+      <button class="cancel-btn" onclick="closeOv('form-ov')">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- DETAIL OVERLAY -->
+  <div class="overlay" id="detail-ov" onclick="ovClick(event,'detail-ov')">
+    <div class="tall-sheet" id="detail-content"></div>
+  </div>
+
+  <!-- EXPORT OVERLAY -->
+  <div class="overlay" id="export-ov" onclick="ovClick(event,'export-ov')">
+    <div class="sheet">
+      <div class="s-handle"></div>
+      <div class="s-title" style="margin-bottom:14px">Exportar relatório</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border-radius:var(--r-sm);cursor:pointer" onclick="doExport('day')" ontouchend="doExport('day')">
+          <div style="width:38px;height:38px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div><div style="font-size:15px;font-weight:600;color:var(--text)">Dia atual</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Reuniões de hoje</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border-radius:var(--r-sm);cursor:pointer" onclick="doExport('week')">
+          <div style="width:38px;height:38px;background:var(--green);border-radius:10px;display:flex;align-items:center;justify-content:center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>
+          </div>
+          <div><div style="font-size:15px;font-weight:600;color:var(--text)">Últimos 7 dias</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Resumo da semana</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border-radius:var(--r-sm);cursor:pointer" onclick="doExport('all')">
+          <div style="width:38px;height:38px;background:var(--purple);border-radius:10px;display:flex;align-items:center;justify-content:center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </div>
+          <div><div style="font-size:15px;font-weight:600;color:var(--text)">Todos os registros</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Histórico completo</div></div>
+        </div>
+      </div>
+      <button style="width:100%;padding:15px;background:none;border:none;color:var(--accent);font-size:16px;font-weight:600;cursor:pointer;font-family:var(--font);margin-top:8px" onclick="closeOv('export-ov')">Cancelar</button>
+    </div>
+  </div>
+
+</div>
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+let meetings=[
+  {id:1,title:"Daily standup",team:"Engenharia",start:"09:00",end:"09:30",note:"Bloqueio no PR #142 — verificar com Wagner.",color:"#007aff",rec:"daily"},
+  {id:2,title:"Revisão de sprint",team:"Produto & Design",start:"11:00",end:"12:00",note:"Demo entregue ✓ — próximo sprint na quarta.",color:"#34c759",rec:"weekly"},
+  {id:3,title:"Alinhamento cliente",team:"Cliente Externo",start:"15:30",end:"16:00",note:"Aprovação do layout — aguardar feedback até sexta.",color:"#ff9500",rec:"monthly"},
+  {id:4,title:"Workshop de UX",team:"Design",start:"10:00",end:"11:00",note:"Fluxo de onboarding v2 — trazer wireframes.",color:"#af52de",rec:"weekly"}
+];
+let editId=null, selColor="#007aff", selRec="none";
+const recLabels={none:"Uma vez",daily:"Diária",weekly:"Semanal",monthly:"Mensal"};
+const recIcons={none:"",daily:"↻ diária",weekly:"↻ semanal",monthly:"↻ mensal"};
+
+// ── CLOCK ─────────────────────────────────────────────────────────
+function tick(){const n=new Date();document.getElementById('clock').textContent=n.getHours()+':'+(n.getMinutes()<10?'0':'')+n.getMinutes()}
+tick();setInterval(tick,10000);
+
+// ── DATE STRIP ────────────────────────────────────────────────────
+const DAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const MONTHS_SHORT=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+let today=new Date();today.setHours(0,0,0,0);
+let selListDate=new Date(today);
+
+function buildStrip(){
+  const el=document.getElementById('dstrip');el.innerHTML='';
+  for(let i=-2;i<=6;i++){
+    const d=new Date(today);d.setDate(today.getDate()+i);
+    const p=document.createElement('div');
+    p.className='dpill'+(isSameDay(d,today)?' today':'')+(isSameDay(d,selListDate)?' active':'');
+    p.innerHTML=`<span class="wd">${DAYS[d.getDay()]}</span><span class="dd">${d.getDate()}</span>`;
+    p.onclick=(()=>{const dd=new Date(d);return()=>{selListDate=dd;buildStrip();renderList()}})();
+    el.appendChild(p);
+  }
+}
+
+// ── MEETINGS FOR A DATE ───────────────────────────────────────────
+function getMeetingsForDate(date){
+  return meetings.filter(m=>{
+    if(m.rec==='daily') return true;
+    if(m.rec==='weekly') return m.dow===date.getDay();
+    if(m.rec==='monthly') return m.dom===date.getDate();
+    if(m.rec==='none'||!m.rec) return m.specificDate&&isSameDay(new Date(m.specificDate),date);
+    return false;
+  }).sort((a,b)=>a.start.localeCompare(b.start));
+}
+
+function isSameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+
+// ── RENDER LIST ───────────────────────────────────────────────────
+function renderList(){
+  const ms=getMeetingsForDate(selListDate);
+  const isToday=isSameDay(selListDate,today);
+  const label=isToday?`Hoje · ${ms.length} reunião${ms.length!==1?'es':''}`
+    :DAYS[selListDate.getDay()]+', '+selListDate.getDate()+' '+MONTHS_SHORT[selListDate.getMonth()]+' · '+ms.length+' reunião'+(ms.length!==1?'es':'');
+  document.getElementById('list-lbl').textContent=label;
+  if(!ms.length){
+    document.getElementById('list-meetings').innerHTML=`<div class="empty"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><p>Nenhuma reunião neste dia.<br>Toque em + para adicionar.</p></div>`;
+    return;
+  }
+  document.getElementById('list-meetings').innerHTML=ms.map(m=>`
+    <div class="mc" onclick="openDetail(${m.id})">
+      <div class="bar" style="background:${m.color}"></div>
+      <div class="tc"><span class="ts">${m.start}</span><span class="te">${m.end}</span></div>
+      <div class="inf">
+        <div class="ttl">${m.title}</div>
+        <div class="met">${m.team}</div>
+        ${m.note?`<div class="nt">${m.note}</div>`:''}
+        ${m.rec&&m.rec!=='none'?`<span class="tag" style="background:${m.color}20;color:${m.color}">↻ ${recLabels[m.rec]}</span>`:''}
+      </div>
+    </div>`).join('');
+}
+
+// ── CALENDAR ──────────────────────────────────────────────────────
+let calYear=today.getFullYear(),calMonth=today.getMonth();
+let selCalDate=new Date(today);
+
+function buildCal(){
+  document.getElementById('cal-month-title').textContent=MONTHS[calMonth]+' '+calYear;
+  const first=new Date(calYear,calMonth,1);
+  const last=new Date(calYear,calMonth+1,0);
+  const grid=document.getElementById('cal-days');grid.innerHTML='';
+  // prev month padding
+  for(let i=0;i<first.getDay();i++){
+    const d=new Date(calYear,calMonth,-(first.getDay()-i-1));
+    const cell=makeCalDay(d,true);grid.appendChild(cell);
+  }
+  for(let d=1;d<=last.getDate();d++){
+    const date=new Date(calYear,calMonth,d);
+    const cell=makeCalDay(date,false);grid.appendChild(cell);
+  }
+  // fill remainder
+  const total=grid.children.length;
+  const rem=(7-total%7)%7;
+  for(let i=1;i<=rem;i++){
+    const d=new Date(calYear,calMonth+1,i);
+    const cell=makeCalDay(d,true);grid.appendChild(cell);
+  }
+  renderCalDay();
+}
+
+function makeCalDay(date,other){
+  const cell=document.createElement('div');
+  cell.className='cal-day'+(other?' other':'')+(isSameDay(date,today)?' today':'')+(isSameDay(date,selCalDate)?' selected':'');
+  const ms=getMeetingsForDate(date);
+  const dots=ms.slice(0,3).map(m=>`<div class="cal-dot" style="background:${other?'var(--text3)':m.color}"></div>`).join('');
+  cell.innerHTML=`<span class="dn">${date.getDate()}</span><div class="cal-dots">${dots}</div>`;
+  cell.onclick=(()=>{const dd=new Date(date);return()=>{selCalDate=dd;buildCal()}})();
+  return cell;
+}
+
+function renderCalDay(){
+  const ms=getMeetingsForDate(selCalDate);
+  document.getElementById('cal-day-title').textContent=DAYS[selCalDate.getDay()]+', '+selCalDate.getDate()+' de '+MONTHS[selCalDate.getMonth()];
+  document.getElementById('cal-meetings').innerHTML=ms.length?ms.map(m=>`
+    <div class="mc" onclick="openDetail(${m.id})">
+      <div class="bar" style="background:${m.color}"></div>
+      <div class="tc"><span class="ts">${m.start}</span><span class="te">${m.end}</span></div>
+      <div class="inf">
+        <div class="ttl">${m.title}</div>
+        <div class="met">${m.team}</div>
+        ${m.rec&&m.rec!=='none'?`<span class="tag" style="background:${m.color}20;color:${m.color}">↻ ${recLabels[m.rec]}</span>`:''}
+      </div>
+    </div>`).join(''):`<div class="empty"><p>Nenhuma reunião neste dia.</p></div>`;
+}
+
+function changeMonth(dir){
+  calMonth+=dir;
+  if(calMonth>11){calMonth=0;calYear++}
+  if(calMonth<0){calMonth=11;calYear--}
+  buildCal();
+}
+
+// ── TABS ──────────────────────────────────────────────────────────
+function switchTab(n){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===n));
+  document.querySelectorAll('.page').forEach((p,i)=>{p.classList.toggle('active',i===n);p.style.transform=i===n?'translateX(0)':i<n?'translateX(-30px)':'translateX(30px)'});
+  if(n===1){selCalDate=new Date(selListDate);calYear=selCalDate.getFullYear();calMonth=selCalDate.getMonth();buildCal()}
+}
+
+// ── FORM ──────────────────────────────────────────────────────────
+function openForm(id){
+  editId=id;
+  document.getElementById('form-title-lbl').textContent=id?'Editar Reunião':'Nova Reunião';
+  if(id){
+    const m=meetings.find(x=>x.id===id);
+    document.getElementById('f-title').value=m.title;
+    document.getElementById('f-team').value=m.team;
+    document.getElementById('f-start').value=m.start;
+    document.getElementById('f-end').value=m.end;
+    document.getElementById('f-note').value=m.note||'';
+    selColor=m.color;selRec=m.rec||'none';
+  } else {
+    document.getElementById('f-title').value='';
+    document.getElementById('f-team').value='';
+    document.getElementById('f-start').value='';
+    document.getElementById('f-end').value='';
+    document.getElementById('f-note').value='';
+    selColor='#007aff';selRec='none';
+  }
+  document.querySelectorAll('.cdot').forEach(d=>d.classList.toggle('sel',d.dataset.c===selColor));
+  document.querySelectorAll('.rec-pill').forEach(p=>p.classList.toggle('sel',p.dataset.val===selRec));
+  openOv('form-ov');
+}
+
+function pickColor(el){selColor=el.dataset.c;document.querySelectorAll('.cdot').forEach(d=>d.classList.toggle('sel',d===el))}
+function pickRec(el){selRec=el.dataset.val;document.querySelectorAll('.rec-pill').forEach(p=>p.classList.toggle('sel',p===el))}
+
+function saveMeeting(){
+  const title=document.getElementById('f-title').value.trim();
+  const team=document.getElementById('f-team').value.trim();
+  const start=document.getElementById('f-start').value.trim();
+  const end=document.getElementById('f-end').value.trim();
+  const note=document.getElementById('f-note').value.trim();
+  if(!title){toast('⚠️ Informe o título');return}
+  if(!start||!end){toast('⚠️ Informe os horários');return}
+  const dur=calcDur(start,end);
+  const dow=selListDate.getDay();
+  const dom=selListDate.getDate();
+  const specificDate=selRec==='none'?selListDate.toISOString():null;
+  if(editId){
+    const m=meetings.find(x=>x.id===editId);
+    Object.assign(m,{title,team:team||'Sem equipe',start,end,note,color:selColor,rec:selRec,duration:dur,dow,dom,specificDate});
+    toast('✅ Reunião atualizada');
+  } else {
+    meetings.push({id:Date.now(),title,team:team||'Sem equipe',start,end,note,color:selColor,rec:selRec,duration:dur,dow,dom,specificDate});
+    toast('✅ Reunião criada');
+  }
+  closeOv('form-ov');
+  renderList();
+  if(document.getElementById('page-1').classList.contains('active')) buildCal();
+}
+
+function calcDur(s,e){
+  try{const [sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number),d=(eh*60+em)-(sh*60+sm);
+    if(d<=0)return'—';if(d<60)return d+' min';const h=Math.floor(d/60),m=d%60;return m?h+'h'+m+'min':h+(h===1?' hora':' horas')}
+  catch{return'—'}
+}
+
+// ── DETAIL ────────────────────────────────────────────────────────
+function openDetail(id){
+  const m=meetings.find(x=>x.id===id);if(!m)return;
+  document.getElementById('detail-content').innerHTML=`
+    <div class="s-handle"></div>
+    <div class="d-title">${m.title}</div>
+    ${m.rec&&m.rec!=='none'?`<span class="recur-badge" style="background:${m.color}20;color:${m.color}">↻ ${recLabels[m.rec]}</span>`:''}
+    <div class="d-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${m.start} – ${m.end} · ${m.duration||calcDur(m.start,m.end)}</div>
+    <div class="d-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>${m.team}</div>
+    ${m.note?`<div class="d-sec">Notas</div><div class="d-note">${m.note}</div>`:''}
+    <div class="d-actions">
+      <button class="d-btn" style="background:var(--card2);color:var(--text)" onclick="closeOv('detail-ov');openForm(${m.id})">✏️ Editar</button>
+      <button class="d-btn" style="background:#ff3b3018;color:var(--red)" onclick="delMeeting(${m.id})">🗑️ Excluir</button>
+    </div>`;
+  openOv('detail-ov');
+}
+
+function delMeeting(id){meetings=meetings.filter(x=>x.id!==id);closeOv('detail-ov');renderList();if(document.getElementById('page-1').classList.contains('active'))buildCal();toast('🗑️ Reunião excluída')}
+
+// ── EXPORT ────────────────────────────────────────────────────────
+function openExportSheet(){openOv('export-ov')}
+function doExport(type){
+  closeOv('export-ov');
+  let list;
+  if(type==='day') list=getMeetingsForDate(selListDate);
+  else if(type==='week'){list=[];for(let i=0;i<7;i++){const d=new Date(today);d.setDate(today.getDate()-i);list.push(...getMeetingsForDate(d))}}
+  else list=meetings;
+  // dedupe
+  const seen=new Set();list=list.filter(m=>{if(seen.has(m.id))return false;seen.add(m.id);return true});
+  list.sort((a,b)=>a.start.localeCompare(b.start));
+  const labels={day:'Dia Atual',week:'Últimos 7 Dias',all:'Todos os Registros'};
+  const dateStr=new Date().toLocaleDateString('pt-BR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório — ${labels[type]}</title>
+  <style>body{font-family:-apple-system,sans-serif;max-width:600px;margin:40px auto;padding:0 20px;color:#1c1c1e;background:#f2f2f7}h1{font-size:28px;font-weight:700;margin-bottom:4px}p.sub{color:#888;font-size:14px;margin-bottom:24px}.item{background:#fff;border-radius:14px;padding:16px;margin-bottom:10px;border-left:4px solid #ccc}.item h2{font-size:16px;font-weight:600;margin:0 0 4px}.item .meta{font-size:13px;color:#888;margin-bottom:8px}.item .note{font-size:14px;color:#333;line-height:1.5}.tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;margin-top:6px}</style>
+  </head><body><h1>📋 ${labels[type]}</h1><p class="sub">${dateStr} · ${list.length} reuniões</p>
+  ${list.map(m=>`<div class="item" style="border-color:${m.color}"><h2>${m.title}</h2><div class="meta">🕐 ${m.start}–${m.end} · ${m.team}</div>${m.note?`<div class="note">${m.note}</div>`:''}</div>`).join('')}
+  </body></html>`;
+  const w=window.open('','_blank');w.document.write(html);w.document.close();
+}
+
+// ── OVERLAY HELPERS ───────────────────────────────────────────────
+function openOv(id){document.getElementById(id).classList.add('open')}
+function closeOv(id){document.getElementById(id).classList.remove('open')}
+function ovClick(e,id){if(e.target===e.currentTarget)closeOv(id)}
+
+// ── TOAST ─────────────────────────────────────────────────────────
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
+
+// ── INIT ──────────────────────────────────────────────────────────
+// Set dow/dom for existing meetings (recurrent) & specificDate for one-off
+meetings.forEach(m=>{
+  m.dow=today.getDay(); // for demo: all recurrent meetings show today
+  m.dom=today.getDate();
+  if(!m.specificDate && m.rec==='none') m.specificDate=today.toISOString();
+});
+buildStrip();
+renderList();
+</script>
+</body>
+</html>
